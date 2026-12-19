@@ -158,4 +158,24 @@
     <string name="clock_format_system">System</string>
     <string name="clock_format_12">12-hour</string>
     <string name="clock_format_24">24-hour</string>
+    <string name="switch_to_cleanyourtv" translatable="false">Switch to CleanYourTV</string>
+    <string name="mac_folder_header" translatable="false">%1$s · %2$d</string>
+    <string name="mac_folder_empty" translatable="false">No items in this folder</string>
+    <string name="mac_pending" translatable="false">Pending</string>
+    <string name="mac_unavailable" translatable="false">Unavailable</string>
+    <string name="mac_info_title" translatable="false">CleanYourTV Information</string>
+    <string name="mac_info_body" translatable="false">Version %1$s · Android %2$s (SDK %3$d)\n%4$s\n%5$s\n%6$s</string>
+    <string name="mac_customize" translatable="false">Customize Desktop</string>
+    <string name="mac_tv_settings" translatable="false">Android TV Settings</string>
+    <string name="mac_dock" translatable="false">Dock</string>
+    <string name="mac_folders" translatable="false">Folders</string>
+    <string name="mac_reset" translatable="false">Reset Defaults</string>
+    <string name="mac_reset_confirm" translatable="false">Confirm Reset</string>
+    <string name="mac_add_item" translatable="false">+ Add Item</string>
+    <string name="mac_add_url" translatable="false">+ Add Website</string>
+    <string name="mac_rename" translatable="false">Rename</string>
+    <string name="mac_save" translatable="false">Save</string>
+    <string name="mac_up" translatable="false">▲</string>
+    <string name="mac_down" translatable="false">▼</string>
+    <string name="mac_remove" translatable="false">✕</string>
 </resources>

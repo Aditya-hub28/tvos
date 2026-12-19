@@ -44,9 +44,10 @@ public class MacDesktopStoreTest {
         assertEquals("SYSTEM & UTILITIES", d.folders.get(5).name);
         assertEquals(7, d.folders.get(5).itemIds.size());
 
-        // File Manager & Downloads must be explicitly marked pending (not fake apps)
-        assertEquals(MacDesktopStore.TYPE_PENDING, d.items.get("file_manager").type);
-        assertFalse(d.items.get("file_manager").isLaunchable());
+        // Phase 7: File Manager routes to the native USB-only Finder window; Downloads stays pending.
+        assertEquals(MacDesktopStore.TYPE_ACTION, d.items.get("file_manager").type);
+        assertEquals("finder", d.items.get("file_manager").target);
+        assertTrue(d.items.get("file_manager").isLaunchable());
         assertEquals(MacDesktopStore.TYPE_PENDING, d.items.get("downloads").type);
         assertFalse(d.items.get("downloads").isLaunchable());
     }

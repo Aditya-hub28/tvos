@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingLeanbackLauncher">
+    <!-- LEANBACK_LAUNCHER is intentionally hosted in standalone local.tvshortcut.cleanyourtv ("Switch to CleanYourTV")
+         so Google TV shows a single correctly labelled tile instead of "Home". -->
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -9,6 +12,8 @@
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Phase 5B (personal tvos fork): required solely for in-launcher MacBrowserWindow WebView browsing. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Needed since Android 10 to read the Wi-Fi network name for the network pill. Never requested at
          runtime: build-and-install grants it with pm grant, so lint's Android 12 "ask for COARSE with
          FINE" rule does not apply here. -->
@@ -110,11 +115,8 @@
                      docs/devices/oppo-k9-55-oppocnm632.md (prior art: aerial-tv oppo-coloros-tv.md). -->
                 <category android:name="com.heytap.tv.launcher.category.MODERN_HOME" />
             </intent-filter>
-            <!-- Listed in the TV's own app list, so it can be opened from the stock home screen too. -->
-            <intent-filter android:label="@string/switch_to_cleanyourtv">
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
+            <!-- LEANBACK_LAUNCHER moved to standalone local.tvshortcut.cleanyourtv ("Switch to CleanYourTV")
+                 so Google TV displays a single correctly labelled tile without changing default HOME. -->
         </activity>
 
         <activity

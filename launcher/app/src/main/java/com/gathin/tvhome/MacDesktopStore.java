@@ -70,15 +70,35 @@ final class MacDesktopStore {
         final List<Folder> folders;
         final boolean recoveredFromError;
         final String errorReason;
+        final int activeSpace;
+        final List<MacWindowState.Meta> windowMetas;
 
         Data(int version, Map<String, Item> items, List<String> dockIds, List<Folder> folders,
              boolean recoveredFromError, String errorReason) {
+            this(version, items, dockIds, folders, recoveredFromError, errorReason, 0, Collections.emptyList());
+        }
+
+        Data(int version, Map<String, Item> items, List<String> dockIds, List<Folder> folders,
+             boolean recoveredFromError, String errorReason, int activeSpace, List<MacWindowState.Meta> windowMetas) {
             this.version = version;
             this.items = Collections.unmodifiableMap(new LinkedHashMap<>(items));
             this.dockIds = Collections.unmodifiableList(new ArrayList<>(dockIds));
             this.folders = Collections.unmodifiableList(new ArrayList<>(folders));
             this.recoveredFromError = recoveredFromError;
             this.errorReason = errorReason;
+            this.activeSpace = MacWindowState.clampSpace(activeSpace);
+            this.windowMetas = Collections.unmodifiableList(new ArrayList<>(
+                    windowMetas == null ? Collections.emptyList() : windowMetas));
+        }
+
+        Data withWindowState(int space, java.util.Collection<MacWindowState.Meta> metas) {
+            List<MacWindowState.Meta> clean = new ArrayList<>();
+            if (metas != null) {
+                for (MacWindowState.Meta m : metas) {
+                    if (m != null && m.isValid()) clean.add(m);
+                }
+            }
+            return new Data(version, items, dockIds, folders, recoveredFromError, errorReason, space, clean);
         }
 
         List<Item> dockItems() {
@@ -256,44 +276,156 @@ final class MacDesktopStore {
 
     /**
      * Loads {@code filesDir/macos_desktop.json}.
-     * - Missing file: seeds defaults and writes once.
-     * - Corrupt/unsupported file: leaves file untouched on disk (no data loss) and returns safe defaults.
+     * - Main valid: returns it.
+     * - Main missing or invalid, valid {@code .bak} exists: preserves any corrupt main file as
+     *   {@code .corrupt} and recovers safely from {@code .bak}.
+     * - Both missing: seeds defaults and writes once.
+     * - Main corrupt with no valid {@code .bak}: leaves corrupt file untouched on disk and returns
+     *   defaults flagged {@code recoveredFromError = true}.
      */
     static Data loadOrSeed(File filesDir) {
         File file = new File(filesDir, FILE_NAME);
-        if (!file.exists()) {
-            Data defaults = defaults();
-            saveAtomic(file, defaults);
-            return defaults;
+        File bak = new File(filesDir, FILE_NAME + ".bak");
+        if (file.exists()) {
+            try {
+                return fromJson(readUtf8(file));
+            } catch (IOException | RuntimeException e) {
+                Data recovered = tryLoadBackup(bak);
+                if (recovered != null) {
+                    preserveCorruptAndRestore(file, recovered);
+                    return recovered;
+                }
+                Data d = defaults();
+                return new Data(d.version, d.items, d.dockIds, d.folders, true,
+                        e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            }
         }
+        Data recovered = tryLoadBackup(bak);
+        if (recovered != null) {
+            saveAtomic(file, recovered);
+            return recovered;
+        }
+        Data defaults = defaults();
+        saveAtomic(file, defaults);
+        return defaults;
+    }
+
+    private static Data tryLoadBackup(File bak) {
+        if (!bak.exists()) return null;
         try {
-            String raw = readUtf8(file);
-            return fromJson(raw);
-        } catch (IOException | RuntimeException e) {
-            Data d = defaults();
-            return new Data(d.version, d.items, d.dockIds, d.folders, true,
-                    e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            return fromJson(readUtf8(bak));
+        } catch (IOException | RuntimeException ignored) {
+            return null;
         }
     }
 
+    private static void preserveCorruptAndRestore(File file, Data recovered) {
+        synchronized (FILE_LOCK) {
+            File corrupt = new File(file.getParentFile(), file.getName() + ".corrupt");
+            if (corrupt.exists()) corrupt.delete();
+            file.renameTo(corrupt);
+            writeSerialized(file, recovered, NEXT_GEN.incrementAndGet());
+        }
+    }
+
+    private static final Object FILE_LOCK = new Object();
+    private static final java.util.concurrent.atomic.AtomicLong NEXT_GEN =
+            new java.util.concurrent.atomic.AtomicLong(0L);
+    private static final Map<String, Long> LAST_WRITTEN_GEN = new LinkedHashMap<>();
+    private static final java.util.concurrent.ExecutorService SAVE_EXEC =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "mac-store-io");
+                t.setDaemon(true);
+                return t;
+            });
+
+    /** Allocates a monotonically increasing write generation for ordering checks. */
+    static long nextWriteGeneration() {
+        return NEXT_GEN.incrementAndGet();
+    }
+
+    /** Writes atomically on the shared single-thread executor; skips stale generations. */
+    static void saveAsync(File file, Data data) {
+        saveAsync(file, data, nextWriteGeneration());
+    }
+
+    /** Generation-aware async write so stale window-state saves cannot overwrite newer edits. */
+    static void saveAsync(File file, Data data, long generation) {
+        if (data == null || data.recoveredFromError) return;
+        SAVE_EXEC.execute(() -> writeSerialized(file, data, generation));
+    }
+
+    /** Waits for all queued async writes to drain (used by tests and clean shutdown checks). */
+    static void flushPendingWrites() {
+        try {
+            SAVE_EXEC.submit(() -> {}).get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (java.util.concurrent.ExecutionException ignored) {}
+    }
+
+    /**
+     * Synchronous atomic write serialized through the exact same {@link #SAVE_EXEC} executor
+     * as {@link #saveAsync}, preventing concurrent races on {@code .tmp}/{@code .bak}.
+     */
     static boolean saveAtomic(File file, Data data) {
-        File parent = file.getParentFile();
-        if (parent != null && !parent.exists() && !parent.mkdirs()) return false;
-        File tmp = new File(parent, file.getName() + ".tmp");
-        byte[] bytes = toJson(data).getBytes(StandardCharsets.UTF_8);
-        try (FileOutputStream out = new FileOutputStream(tmp)) {
-            out.write(bytes);
-            out.getFD().sync();
-        } catch (IOException e) {
+        if (data == null || data.recoveredFromError) return false;
+        final long gen = nextWriteGeneration();
+        try {
+            return SAVE_EXEC.submit(() -> writeSerialized(file, data, gen)).get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (java.util.concurrent.ExecutionException e) {
+            return false;
+        }
+    }
+
+    private static boolean writeSerialized(File file, Data data, long gen) {
+        synchronized (FILE_LOCK) {
+            String key = file.getAbsolutePath();
+            Long prev = LAST_WRITTEN_GEN.get(key);
+            if (prev != null && gen < prev) {
+                return false; // Skip stale queued write; newer generation already committed.
+            }
+            File parent = file.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) return false;
+            File tmp = new File(parent, file.getName() + ".tmp");
+            byte[] bytes = toJson(data).getBytes(StandardCharsets.UTF_8);
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(bytes);
+                out.getFD().sync();
+            } catch (IOException e) {
+                tmp.delete();
+                return false;
+            }
+            if (tmp.length() != bytes.length) {
+                tmp.delete();
+                return false;
+            }
+            // Keep a valid .bak copy whenever replacing an existing file.
+            File bak = new File(parent, file.getName() + ".bak");
+            if (file.exists()) {
+                if (bak.exists()) bak.delete();
+                if (!file.renameTo(bak)) {
+                    // Fallback: attempt direct replace if .bak move failed.
+                    if (!tmp.renameTo(file)) {
+                        tmp.delete();
+                        return false;
+                    }
+                    LAST_WRITTEN_GEN.put(key, gen);
+                    return true;
+                }
+            }
+            if (tmp.renameTo(file)) {
+                LAST_WRITTEN_GEN.put(key, gen);
+                return true;
+            }
+            // Restore .bak so we never lose the previous valid config.
+            if (bak.exists()) bak.renameTo(file);
             tmp.delete();
             return false;
         }
-        if (file.exists() && !file.delete()) {
-            // Fallback on platforms that replace only after delete; keep tmp intact on failure.
-            if (!tmp.renameTo(file)) return false;
-            return true;
-        }
-        return tmp.renameTo(file);
     }
 
     /** Strict validation: allows only well-formed http/https URLs with a non-empty host. */
@@ -359,7 +491,7 @@ final class MacDesktopStore {
         put(m, "switch_google_tv", "Switch to Google TV", TYPE_NATIVE, "local.tvshortcut.googletv");
         put(m, "inputs", "Screen Mirroring / Inputs", TYPE_ACTION, "inputs");
         put(m, "info", "CleanYourTV Information", TYPE_ACTION, "info");
-        put(m, "file_manager", "File Manager", TYPE_PENDING, "");
+        put(m, "file_manager", "File Manager", TYPE_ACTION, "finder");
         put(m, "downloads", "Downloads", TYPE_PENDING, "");
 
         // GOOGLE
@@ -443,6 +575,20 @@ final class MacDesktopStore {
             sb.append(",\"ids\":[");
             appendStrings(sb, f.itemIds);
             sb.append("]}");
+        }
+        sb.append("],\"sp\":").append(d.activeSpace).append(",\"ws\":[");
+        for (int i = 0; i < d.windowMetas.size(); i++) {
+            MacWindowState.Meta wm = d.windowMetas.get(i);
+            if (i > 0) sb.append(',');
+            sb.append("{\"id\":"); q(sb, wm.id);
+            sb.append(",\"t\":"); q(sb, wm.type);
+            sb.append(",\"s\":").append(wm.spaceId)
+              .append(",\"x\":").append(wm.x).append(",\"y\":").append(wm.y)
+              .append(",\"w\":").append(wm.w).append(",\"h\":").append(wm.h)
+              .append(",\"rx\":").append(wm.restoreX).append(",\"ry\":").append(wm.restoreY)
+              .append(",\"rw\":").append(wm.restoreW).append(",\"rh\":").append(wm.restoreH)
+              .append(",\"st\":").append(wm.state)
+              .append(",\"z\":").append(wm.zOrder).append('}');
         }
         sb.append("]}");
         return sb.toString();
@@ -540,7 +686,33 @@ final class MacDesktopStore {
                 folders.add(new Folder(fid, fname, fids));
             }
         }
-        return new Data(v, items, dock, folders, false, null);
+        int activeSpace = 0;
+        Object spo = root.get("sp");
+        if (spo instanceof Number) activeSpace = MacWindowState.clampSpace(((Number) spo).intValue());
+        List<MacWindowState.Meta> wms = new ArrayList<>();
+        Object wso = root.get("ws");
+        if (wso instanceof List) {
+            for (Object elem : (List<Object>) wso) {
+                if (!(elem instanceof Map)) continue;
+                Map<String, Object> wo = (Map<String, Object>) elem;
+                String wid = optStr(wo, "id");
+                int ww = optInt(wo, "w", 0);
+                int wh = optInt(wo, "h", 0);
+                if (wid.isEmpty() || ww <= 0 || wh <= 0) continue;
+                wms.add(new MacWindowState.Meta(
+                        wid, optStr(wo, "t"), optInt(wo, "s", 0),
+                        optInt(wo, "x", 0), optInt(wo, "y", 0), ww, wh,
+                        optInt(wo, "rx", 0), optInt(wo, "ry", 0),
+                        optInt(wo, "rw", ww), optInt(wo, "rh", wh),
+                        optInt(wo, "st", 0), optInt(wo, "z", 0), false));
+            }
+        }
+        return new Data(v, items, dock, folders, false, null, activeSpace, wms);
+    }
+
+    private static int optInt(Map<String, Object> m, String k, int def) {
+        Object o = m.get(k);
+        return o instanceof Number ? ((Number) o).intValue() : def;
     }
 
     private static boolean isValidType(String t) {

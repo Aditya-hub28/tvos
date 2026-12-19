@@ -1128,7 +1128,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (macDesktop != null) {
             stopped = false;
             started = true;
-            macDesktop.refreshDynamicData();
+            macDesktop.onHostStart();
             return;
         }
         stopped = false;
@@ -1149,7 +1149,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (macDesktop != null) {
             resumed = true;
             inFront = true;
-            macDesktop.refreshDynamicData();
+            macDesktop.onHostResume();
             return;
         }
         resumed = true;
@@ -1226,7 +1226,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (macDesktop != null) return;
+        if (macDesktop != null) {
+            macDesktop.handleActivityResult(requestCode, resultCode, data);
+            return;
+        }
         if (requestCode == LAUNCHER_SETTINGS_REQUEST && resultCode == RESULT_OK
                 && data != null && data.getBooleanExtra(LauncherSettingsActivity.EXTRA_REORDER, false)) {
             getIntent().putExtra(LauncherSettingsActivity.EXTRA_REORDER, true);
@@ -1374,6 +1377,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (macDesktop != null) {
             resumed = false;
             inFront = false;
+            macDesktop.onHostPause();
             return;
         }
         resumed = false;
@@ -1409,6 +1413,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (macDesktop != null) {
             started = false;
             stopped = true;
+            macDesktop.onHostStop();
             return;
         }
         started = false;
@@ -1433,7 +1438,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (macDesktop != null) return;
+        if (macDesktop != null) {
+            macDesktop.onTrimMemory(level);
+            return;
+        }
         // RUNNING_LOW and CRITICAL also arrive while Home is visible when an accessibility service keeps the
         // process in the foreground; never blank the screen the owner is looking at.
         if (!MemoryTrimPolicy.shouldRelease(level, started)) return;
@@ -1540,7 +1548,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (macDesktop != null) return super.dispatchKeyEvent(event);
+        if (macDesktop != null) {
+            if (macDesktop.handleKeyEvent(event)) return true;
+            return super.dispatchKeyEvent(event);
+        }
         // A real key, not onUserInteraction: that also runs when the firmware starts Live TV over Home at power-on.
         if (event.getAction() == KeyEvent.ACTION_DOWN) HomeKeyService.keyOnHome();
         if (homeIgnoreChannelKeys && RemoteKeys.isChannelKey(event.getKeyCode())) return true;

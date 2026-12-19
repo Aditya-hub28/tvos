@@ -178,4 +178,84 @@
     <string name="mac_up" translatable="false">▲</string>
     <string name="mac_down" translatable="false">▼</string>
     <string name="mac_remove" translatable="false">✕</string>
+    <string name="mac_mission_control" translatable="false">Mission Control</string>
+    <string name="mac_space_pill" translatable="false">Space %1$d (%2$d)</string>
+    <string name="mac_move_space" translatable="false">Move → S%1$d</string>
+    <string name="mac_mc_empty" translatable="false">No open windows</string>
+    <string name="mac_win_close" translatable="false">Close window</string>
+    <string name="mac_win_min" translatable="false">Minimize window</string>
+    <string name="mac_win_max" translatable="false">Maximize window</string>
+    <string name="mac_win_title" translatable="false">%1$s  %2$s</string>
+    <string name="mac_space_short" translatable="false">S%1$d</string>
+    <string name="mac_mc_title" translatable="false">%1$s · %2$s</string>
+    <string name="mac_mc_min" translatable="false">Min</string>
+    <string name="mac_mc_active" translatable="false">Active</string>
+    <string name="mac_br_back" translatable="false">◀</string>
+    <string name="mac_br_fwd" translatable="false">▶</string>
+    <string name="mac_br_reload" translatable="false">↻</string>
+    <string name="mac_br_stop" translatable="false">✕</string>
+    <string name="mac_br_chrome" translatable="false">Open in Chrome</string>
+    <string name="mac_br_url_hint" translatable="false">Enter URL (https://…)</string>
+    <string name="mac_br_suspended" translatable="false">Suspended to save memory · Press Reload or click here to resume</string>
+    <string name="mac_br_resume" translatable="false">Reload Page</string>
+    <string name="mac_br_back_desc" translatable="false">Back</string>
+    <string name="mac_br_fwd_desc" translatable="false">Forward</string>
+    <string name="mac_br_reload_desc" translatable="false">Reload or stop</string>
+    <string name="mac_br_compat_google" translatable="false">Google Sign-In may be blocked in embedded WebView. Use Open in Chrome if login fails.</string>
+    <string name="mac_br_compat_netflix" translatable="false">Netflix DRM video is not supported in WebView. Use the native Netflix app.</string>
+    <string name="mac_br_compat_drm" translatable="false">DRM/HD playback may be limited in WebView. Native app or Chrome is recommended.</string>
+    <string name="mac_br_ssl_blocked" translatable="false">Blocked insecure SSL certificate.</string>
+    <string name="mac_br_dl_started" translatable="false">Download started: %1$s</string>
+    <string name="mac_br_dl_unsupported" translatable="false">Unsupported download type (blob/data). Use Open in Chrome.</string>
+    <string name="mac_br_dl_failed" translatable="false">Download failed.</string>
+    <string name="mac_br_blocked_scheme" translatable="false">Blocked unsupported URL scheme.</string>
+    <string name="mac_br_load_err" translatable="false">Could not load page: %1$s</string>
+    <string name="mac_dock_trash_pending" translatable="false">Trash is unavailable (reversible delete not supported)</string>
+    <string name="mac_stack_empty" translatable="false">Empty or restricted by Android 14 scoped storage</string>
+    <string name="mac_usb_title" translatable="false">USB Storage (%1$d)</string>
+    <string name="mac_usb_none" translatable="false">No USB drive mounted</string>
+    <string name="mac_usb_info" translatable="false">%1$s\n%2$s</string>
+    <string name="mac_usb_space" translatable="false">Free: %1$.1f GB / Total: %2$.1f GB</string>
+    <string name="mac_win_min_tag" translatable="false">%1$s (Minimized)</string>
+    <string name="mac_win_active_tag" translatable="false">%1$s (Active)</string>
+    <string name="mac_win_run_tag" translatable="false">%1$s (Running)</string>
+    <string name="mac_fm_title" translatable="false">Finder · USB Storage</string>
+    <string name="mac_fm_usb_req_title" translatable="false">USB Storage Required</string>
+    <string name="mac_fm_usb_req_body" translatable="false">Connect a USB pendrive and select it with Android\'s picker. TV internal storage is never used for user files.</string>
+    <string name="mac_fm_select_usb" translatable="false">Select USB Drive</string>
+    <string name="mac_fm_usb_root" translatable="false">USB Root</string>
+    <string name="mac_fm_trash" translatable="false">USB Trash</string>
+    <string name="mac_fm_new_folder" translatable="false">+ Folder</string>
+    <string name="mac_fm_new_txt" translatable="false">+ TXT</string>
+    <string name="mac_fm_copy" translatable="false">Copy</string>
+    <string name="mac_fm_cut" translatable="false">Cut</string>
+    <string name="mac_fm_paste" translatable="false">Paste</string>
+    <string name="mac_fm_dup" translatable="false">Duplicate</string>
+    <string name="mac_fm_rename" translatable="false">Rename</string>
+    <string name="mac_fm_del_trash" translatable="false">Move to Trash</string>
+    <string name="mac_fm_restore" translatable="false">Restore</string>
+    <string name="mac_fm_del_perm" translatable="false">Delete Forever</string>
+    <string name="mac_fm_empty_trash" translatable="false">Empty Trash</string>
+    <string name="mac_fm_select_all" translatable="false">All</string>
+    <string name="mac_fm_search_hint" translatable="false">Search…</string>
+    <string name="mac_fm_empty" translatable="false">Folder is empty</string>
+    <string name="mac_fm_grid" translatable="false">Grid</string>
+    <string name="mac_fm_list" translatable="false">List</string>
+    <string name="mac_fm_info" translatable="false">Info</string>
+    <string name="mac_fm_cancel" translatable="false">Cancel</string>
+    <string name="mac_fm_unsupported" translatable="false">Preview not supported for this file format.</string>
+    <string name="mac_fm_usb_lost" translatable="false">USB drive disconnected or permission revoked.</string>
+    <string name="mac_fm_primary_blocked" translatable="false">Internal storage is blocked. Select a USB drive only.</string>
+    <string name="mac_fm_extract_all" translatable="false">Extract All to USB</string>
+    <string name="mac_fm_extract_sel" translatable="false">Extract Selected</string>
+    <string name="mac_fm_prev_page" translatable="false">Prev</string>
+    <string name="mac_fm_next_page" translatable="false">Next</string>
+    <string name="mac_fm_page_lbl" translatable="false">%1$d / %2$d</string>
+    <string name="mac_fm_confirm_del" translatable="false">Permanently delete %1$d item(s)? This cannot be undone.</string>
+    <string name="mac_fm_confirm_empty" translatable="false">Permanently empty USB Trash? This cannot be undone.</string>
+    <string name="mac_fm_op_done" translatable="false">Done</string>
+    <string name="mac_fm_op_err" translatable="false">Error: %1$s</string>
+    <string name="mac_fm_cap" translatable="false">Free: %1$s / Total: %2$s · %3$d items</string>
+    <string name="mac_fm_cap_unknown" translatable="false">USB Storage · %1$d items</string>
+    <string name="mac_fm_props" translatable="false">Name: %1$s\nType: %2$s\nSize: %3$s\nMIME: %4$s</string>
 </resources>

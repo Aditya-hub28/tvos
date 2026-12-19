@@ -1,4 +1,3 @@
-# Shrink and optimise, but keep class and method names: the size win comes from dropping unused
-# AndroidX code, not from renaming, and readable stack traces matter more in a sideloaded app
-# where crash reports arrive as screenshots.
--dontobfuscate
+# Phase 5: allow R8 identifier minification to stay well under the 655,360 B (640 KB) APK gate
+# without removing any Phase 4/5 feature or locale. De-obfuscate stack traces with
+# app/build/outputs/mapping/release/mapping.txt.
